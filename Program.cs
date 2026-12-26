@@ -1,277 +1,121 @@
-﻿//Retroteca: alquiler de videojuegos retro
+﻿//Retroteca: alquiler de videojuegos retro (Proyecto UT3)
 
-//Estadísticas de la sesión (no se borran entre alquileres)
+using System.Collections.Generic;
 
-int operacionesCobradas = 0;
-double cobro = 0;
-double importeMaximo = 0;
-string clienteImporteMaximo = "";
-
-int opcion;
-do
+class Program
 {
-    //Fase 0: menú principal
-    Console.WriteLine("=== RETROTECA ===");
-    Console.WriteLine("1. Nuevo alquiler");
-    Console.WriteLine("2. Consultar caja");
-    Console.WriteLine("3. Salir");
-    opcion = int.Parse(Console.ReadLine()!);
-
-    if(opcion == 1)
+    static void Main()
     {
-        // Fase 1: nombre del cliente (no puede estar vacío ni solo espacios)
-        string nombre;
+        // Fase 0: catálogos en arrays paralelos 
+        string[] productos = { "Juego 8/16 bits", "Juego 32/64 bits", "Game Boy con juego" };
+        double[] preciosProductos = { 3.5, 5, 7 };
+        string[] extras = { "Limpieza del cartucho", "Mando adicional", "Manual y caja" };
+        double[] preciosExtras = { 1.5, 2.5, 1 };
+        string[] entregas = { "Recogida en tienda", "Entrega a domicilio" };
+        double[] suplementos = { 0, 3 };
+
+        List<string> nombres = new List<string>();
+        List<double> totales = new List<double>();
+        Dictionary<int, string> justificantes = new Dictionary<int, string>();
+        int[,] informe = new int[productos.Length, entregas.Length];
+
+        int opcion;
         do
         {
-            Console.Write("Nombre del cliente: ");
-            nombre = (Console.ReadLine() ?? "").Trim();
-            
-            if (nombre == "")
+            MostrarMenu();                        
+            opcion = LeerOpcion("Elige: ", 0, 4); 
+
+            if (opcion == 1)
             {
-                Console.Write("El nombre no puede estar vacío: ");
-            }
-
-        } while (nombre == "");
-
-        //Fase 2: producto principal
-        
-        int producto;
-        do
-        {
-            Console.WriteLine("1. Juego 8/16 bits (3,50 €)");
-            Console.WriteLine("2. Juego 32/64 bits (5,00 €)");
-            Console.WriteLine("3. Game Boy con juego (7,00 €)");
-            producto = int.Parse(Console.ReadLine()!);
-
-            if(producto < 1 || producto > 3)
-            {
-                Console.WriteLine("Opción no válida");
-            }
-
-        } while(producto < 1 || producto > 3);
-
-        string nomProducto = "";
-        double costePrincipal = 0;
-        
-        switch (producto)
-        {
-            case 1:
-                nomProducto = "Juego 8/16 bits";
-                costePrincipal = 3.5;
-                break;
-            case 2:
-                nomProducto = "Juego 32/64 bits";
-                costePrincipal = 5;
-                break;
-            case 3:
-                nomProducto = "Game Boy con juego";
-                costePrincipal = 7;
-                break;
-  
-        }
-
-        //Fase 3: extras (cada uno solo una vez, por eso uso bool)
-        bool limpieza = false;
-        bool mando = false;
-        bool manual = false;
-        int extras = 0;
-        double importeExtras = 0;
-        
-        int opcionExtra;
-        do
-        {
-            Console.WriteLine($"Extras; {extras} | Importe: {importeExtras.ToString("F2")}€ ");
-            Console.WriteLine("1. Limpieza del cartucho (1,50€)");
-            Console.WriteLine("2. Mando adicional (2,50€)");
-            Console.WriteLine("3. Manual y caja (1,00€)");
-            Console.WriteLine("4. Terminar");
-            opcionExtra = int.Parse(Console.ReadLine()!);
-
-            switch (opcionExtra)
-            {
-                case 1:
-                    if (limpieza)
-                    {
-                        Console.WriteLine("Ya has añadido la limpieza");
-                    }
-                    else
-                    {
-                        limpieza = true;
-                        extras++;
-                        importeExtras += 1.5;
-                    }
-                    break;
-                case 2:
-                    if (mando)
-                    {
-                        Console.WriteLine("Ya has añadido el mando");
-                    }
-                    else
-                    {
-                        mando = true;
-                        extras++;
-                        importeExtras += 2.5;
-                    }
-                    break;
-                case 3:
-                    if (manual)
-                    {
-                        Console.WriteLine("Ya has añadido el manual");
-                    }
-                    else
-                    {
-                        manual = true;
-                        extras++;
-                        importeExtras += 1.0;
-                    }
-                    break;
-                case 4:
-                    Console.WriteLine("Saliendo ...");
-                    break;
-                default:
-                    Console.WriteLine("Opción no válida");
-                    break;
+                NuevoAlquiler(productos, preciosProductos);
             }   
-                
-        } while (opcionExtra != 4);
+            else if (opcion == 2)
+            {
+                Console.WriteLine("Pendiente: consultar caja");
+            }
+            else if (opcion == 3)
+            {
+                Console.WriteLine("Pendiente: historial");
+            }
+            else if (opcion == 4)
+            {
+                Console.WriteLine("Pendiente: informe de actividad");
+            }
+        } while (opcion != 0);
 
-        //Fase 4: recogida o domicilio
+        Console.WriteLine("¡Hasta pronto!");
 
-        int entrega;
+    }
+
+    // Muestra las opciones del menú principal
+    static void MostrarMenu()
+    {
+        Console.WriteLine();
+        Console.WriteLine("=== RETROTECA ===");
+        Console.WriteLine("1. Nuevo alquiler");
+        Console.WriteLine("2. Consultar caja");
+        Console.WriteLine("3. Historial");
+        Console.WriteLine("4. Informe de actividad");
+        Console.WriteLine("0. Salir");
+    }
+
+    //Lectura reutilizable y validación de opciones
+    static int LeerEntero(string mensaje)
+    {
+        Console.Write(mensaje);
+        return int.Parse(Console.ReadLine()!);
+    }
+
+    static double LeerImporte(string mensaje)
+    {
+        Console.Write(mensaje);
+        return double.Parse(Console.ReadLine()!);
+    }
+
+    static int LeerOpcion(string mensaje, int minimo, int maximo)
+    {
+        int valor;
         do
         {
-            Console.WriteLine("1. Recogida en tienda");
-            Console.WriteLine("2. Entrega a domicilio (+3,00€)");
-            entrega = int.Parse(Console.ReadLine()!);
-
-            if(entrega < 1 || entrega > 2)
+            valor = LeerEntero(mensaje);
+            if (valor < minimo || valor > maximo)
             {
                 Console.WriteLine("Opción no válida");
             }
-        } while (entrega < 1 || entrega > 2);
-
-        double suplemento = 0;
-        string direccion = "";
-        if (entrega == 2)
-        {
-            suplemento = 3;
-            do
-            {
-                Console.Write("Dirección de entrega: ");
-                direccion = (Console.ReadLine() ?? "").Trim();
-
-                if (direccion == "")
-                {
-                    Console.WriteLine("La dirección no puede estar vacia");
-
-                }
-
-            } while (direccion == "");
-        }
-
-        // Fase 5: cálculo (descuento del 10% si el subtotal llega a 10)
-
-        double subtotal = costePrincipal + importeExtras;
-        double descuento = 0;
-        if (subtotal >= 10)
-        {
-            descuento = subtotal * 0.1;
-            
-        }
-        double total = subtotal - descuento + suplemento;
-        if (total < 0)
-        {
-            total = 0;
-        }
-
-        Console.WriteLine("Subtotal: " + subtotal.ToString("F2") + " €");
-        Console.WriteLine("Descuento: " + descuento.ToString("F2") + " €");
-        Console.WriteLine("Suplemento: " + suplemento.ToString("F2") + " €");
-        Console.WriteLine("Total: " + total.ToString("F2") + " €");
-
-        // Fase 6: pago y cambio (se pide una vez y se repite mientras no llegue)
-
-        Console.WriteLine("Dinero entregado: ");
-        double dineroEntregado = double.Parse(Console.ReadLine()!);
-        while (dineroEntregado < total)
-        {
-            Console.WriteLine("Pago insuficiente. Faltan " + (total - dineroEntregado).ToString("F2") + " €");
-            Console.WriteLine("Dinero entregado: ");
-            dineroEntregado = double.Parse(Console.ReadLine()!);
-        }
-        double cambio = dineroEntregado - total;
-
-        //Fase 7: contabilizar (una sola vez)
-        operacionesCobradas++;
-        cobro += total;
-        if (operacionesCobradas == 1 || total > importeMaximo)
-        {
-            importeMaximo = total;
-            clienteImporteMaximo = nombre;
-        }
-        
-        //Fase 8: ticket
-        Console.WriteLine("TICKET Nº " + operacionesCobradas);
-        Console.WriteLine("Cliente: " + nombre);
-        Console.WriteLine("Producto: " + nomProducto);
-
-        if (extras == 0)
-        {
-            Console.WriteLine("Extras: ninguno");
-        }
-        else
-        {
-            if (limpieza)
-            {
-                Console.WriteLine("Extra: limpieza del cartucho");
-            }
-            if (mando)
-            {
-                Console.WriteLine("Extra: mando adicional");
-            }
-            if (manual)
-            {
-                Console.WriteLine("Extra: manual y caja");
-            }
-        }
-
-        if(entrega == 1)
-        {
-            Console.WriteLine("Recogida en tienda");
-        }
-        else
-        {
-            Console.WriteLine("Entrega a domicilio en; " + direccion);
-        } 
-        Console.WriteLine("Precio principal: " + costePrincipal.ToString("F2") + " €");
-        Console.WriteLine("Extras: " + importeExtras.ToString("F2") + " €");
-        Console.WriteLine("Descuento: " + descuento.ToString("F2") + " €");
-        Console.WriteLine("Suplemento: " + suplemento.ToString("F2") + " €");
-        Console.WriteLine("Total: " + total.ToString("F2") + " €");
-        Console.WriteLine("Entregado: " + dineroEntregado.ToString("F2") + " €");
-        Console.WriteLine("Cambio: " + cambio.ToString("F2") + " €");
-    } else if (opcion == 2)
-    {
-        if(operacionesCobradas == 0)
-        {
-            Console.WriteLine("Todavía no hay alquileres cobrados.");
-        }
-        else
-        {
-            double importeMedio = cobro / operacionesCobradas;
-            Console.WriteLine("Alquileres: " + operacionesCobradas);
-            Console.WriteLine("Recaudación: " + cobro.ToString("F2") + " €");
-            Console.WriteLine("Importe medio: " + importeMedio.ToString("F2") + " €");
-            Console.WriteLine("Alquiler más caro: " + importeMaximo.ToString("F2") + " € (" + clienteImporteMaximo + ")");
-        }
-         
-    } else if (opcion == 3)
-    {
-        // Fase 10: despedida
-        Console.WriteLine("¡Hasta pronto! Alquileres: " + operacionesCobradas + " | Ingresos: " + cobro.ToString("F2") + " €");
-    } 
-    else
-    {
-        Console.WriteLine("Opción no válida");
+        } while (valor < minimo || valor > maximo);
+        return valor;
     }
-} while(opcion != 3);
+
+    // Fase 1: texto obligatorio reutilizable
+    static string LeerTextoObligatorio(string mensaje)
+    {
+        string texto;
+        do
+        {
+            Console.Write(mensaje);
+            texto = (Console.ReadLine() ?? "").Trim();
+            if (texto == "")
+            {
+                Console.WriteLine("No puede estar vacío");
+            }
+        } while (texto == "");
+        return texto;
+    }
+    // Fase 2: elegir del catálogo
+    static int ElegirDelCatalogo(string[] nombres, double[] precios)
+    {
+        for (int i = 0; i < nombres.Length; i++)
+        {
+            Console.WriteLine($"{i + 1}. {nombres[i]} ({precios[i].ToString("F2")} €)");
+        }
+        return LeerOpcion("Elige: ", 1, nombres.Length) - 1;
+    }
+
+    // Versión temporal 
+    static void NuevoAlquiler(string[] productos, double[] preciosProductos)
+    {
+        string nombre = LeerTextoObligatorio("Nombre del cliente: ");
+        int producto = ElegirDelCatalogo(productos, preciosProductos);
+        Console.WriteLine($"Cliente: {nombre} | Producto: {productos[producto]} ({preciosProductos[producto].ToString("F2")} €)");
+    }
+}
