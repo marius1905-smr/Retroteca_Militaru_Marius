@@ -27,8 +27,9 @@ class Program
 
             if (opcion == 1)
             {
-                NuevoAlquiler(productos, preciosProductos);
-            }   
+                NuevoAlquiler(productos, preciosProductos, extras, preciosExtras,
+                    entregas, suplementos);
+            }
             else if (opcion == 2)
             {
                 Console.WriteLine("Pendiente: consultar caja");
@@ -101,7 +102,9 @@ class Program
         } while (texto == "");
         return texto;
     }
+
     // Fase 2: elegir del catálogo
+
     static int ElegirDelCatalogo(string[] nombres, double[] precios)
     {
         for (int i = 0; i < nombres.Length; i++)
@@ -111,11 +114,128 @@ class Program
         return LeerOpcion("Elige: ", 1, nombres.Length) - 1;
     }
 
-    // Versión temporal 
-    static void NuevoAlquiler(string[] productos, double[] preciosProductos)
+    // Versión hasta Fase 5
+    static void NuevoAlquiler(string[] productos, double[] preciosProductos,
+        string[] extras, double[] preciosExtras, string[] entregas, double[] suplementos)
     {
+        // Fases 1 y 2
         string nombre = LeerTextoObligatorio("Nombre del cliente: ");
         int producto = ElegirDelCatalogo(productos, preciosProductos);
-        Console.WriteLine($"Cliente: {nombre} | Producto: {productos[producto]} ({preciosProductos[producto].ToString("F2")} €)");
+
+        // Fase 3
+        List<int> elegidos = ElegirExtras(extras, preciosExtras, preciosProductos[producto]);
+
+        // Fase 4: modalidad de entrega
+        int entrega = ElegirDelCatalogo(entregas, suplementos);
+        string direccion = "";
+        if (entrega == 1)
+        {
+            direccion = LeerTextoObligatorio("Dirección de entrega: ");
+        }
+
+        // Fase 5: cálculo y desglose previo
+        double subtotal = preciosProductos[producto] + SumarExtras(elegidos, preciosExtras);
+        double descuento = CalcularDescuento(subtotal);
+        double total = CalcularTotal(subtotal, suplementos[entrega]);
+
+        Console.WriteLine();
+        Console.WriteLine($"Cliente: {nombre} | Producto: {productos[producto]}");
+        Console.WriteLine($"Entrega: {entregas[entrega]}");
+        if (direccion != "")
+        {
+            Console.WriteLine($"Dirección: {direccion}");
+        }
+        Console.WriteLine($"Extras elegidos: {elegidos.Count}");
+        Console.WriteLine("Subtotal: " + subtotal.ToString("F2") + " €");
+        Console.WriteLine("Descuento: " + descuento.ToString("F2") + " €");
+        Console.WriteLine("Suplemento: " + suplementos[entrega].ToString("F2") + " €");
+        Console.WriteLine("Total: " + total.ToString("F2") + " €");
+        Console.WriteLine("Pendiente: cobro y ticket (siguiente avance)");
+    }
+
+    // Fase 3: añadir y quitar extras sin repetir, con contador y total provisional
+    static List<int> ElegirExtras(string[] extras, double[] precios, double precioProducto)
+    {
+        List<int> elegidos = new List<int>();
+        int opcion;
+        do
+        {
+            double subtotalProv = precioProducto + SumarExtras(elegidos, precios);
+            double descuentoProv = CalcularDescuento(subtotalProv);
+            double provisional = CalcularTotal(subtotalProv, 0);
+            Console.WriteLine($"Extras: {elegidos.Count} | Total provisional (sin entrega): {provisional.ToString("F2")} €");
+            if (descuentoProv > 0)
+            {
+                Console.WriteLine($"(Incluye 10 % de descuento: -{descuentoProv.ToString("F2")} €)");
+            }
+
+            Console.WriteLine("1. Añadir extra");
+            Console.WriteLine("2. Quitar extra");
+            Console.WriteLine("0. Terminar");
+            opcion = LeerOpcion("Elige: ", 0,2);
+
+            if (opcion == 2 && elegidos.Count == 0)
+            {
+                Console.WriteLine("No hay extras añadidos para quitar");
+            }
+            else if (opcion != 0)
+            {
+                int extra = ElegirDelCatalogo(extras, precios);
+                if (opcion == 1)
+                {
+                    if (elegidos.Contains(extra))
+                    {
+                        Console.WriteLine("Ese extra ya está añadido");
+                    }
+                    else
+                    {
+                        elegidos.Add(extra);
+                    }
+                }
+                else
+                {
+                    if (elegidos.Contains(extra))
+                    {
+                        elegidos.Remove(extra);
+                    }
+                    else
+                    {
+                        Console.WriteLine("Ese extra no está añadido");
+                    }
+                }
+            }
+        } while (opcion != 0);
+        return elegidos;
+    }
+
+    // Fase 5: cálculo de extras, descuento (10 % si subtotal >= 10) y total (>= 0)
+    static double SumarExtras(List<int> elegidos, double[] precios)
+    {
+        double suma = 0;
+        for (int i = 0; i < elegidos.Count; i++)
+        {
+            suma += precios[elegidos[i]];
+        }
+        return suma;
+    }
+
+    static double CalcularDescuento(double subtotal)
+    {
+        double descuento = 0;
+        if (subtotal >= 10)
+        {
+            descuento = subtotal * 0.1;
+        }
+        return descuento;
+    }
+
+    static double CalcularTotal(double subtotal, double suplemento)
+    {
+        double total = subtotal - CalcularDescuento(subtotal) + suplemento;
+        if (total < 0)
+        {
+            total = 0;
+        }
+        return total;
     }
 }
