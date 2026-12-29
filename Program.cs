@@ -28,7 +28,7 @@ class Program
             if (opcion == 1)
             {
                 NuevoAlquiler(productos, preciosProductos, extras, preciosExtras,
-                    entregas, suplementos);
+                    entregas, suplementos, nombres, totales, justificantes, informe);
             }
             else if (opcion == 2)
             {
@@ -114,9 +114,11 @@ class Program
         return LeerOpcion("Elige: ", 1, nombres.Length) - 1;
     }
 
-    // Versión hasta Fase 5
+    // Versión hasta Fase 8 
     static void NuevoAlquiler(string[] productos, double[] preciosProductos,
-        string[] extras, double[] preciosExtras, string[] entregas, double[] suplementos)
+        string[] extras, double[] preciosExtras, string[] entregas, double[] suplementos,
+        List<string> nombres, List<double> totales,
+        Dictionary<int, string> justificantes, int[,] informe)
     {
         // Fases 1 y 2
         string nombre = LeerTextoObligatorio("Nombre del cliente: ");
@@ -150,7 +152,22 @@ class Program
         Console.WriteLine("Descuento: " + descuento.ToString("F2") + " €");
         Console.WriteLine("Suplemento: " + suplementos[entrega].ToString("F2") + " €");
         Console.WriteLine("Total: " + total.ToString("F2") + " €");
-        Console.WriteLine("Pendiente: cobro y ticket (siguiente avance)");
+
+        // Fase 6: pago y cambio
+        double dinero = Cobrar(total);
+
+        // Fase 7: registro único una vez confirmado el cobro
+        nombres.Add(nombre);
+        totales.Add(total);
+
+        // Fase 8: generar, guardar e imprimir el ticket
+        int numero = totales.Count;
+        string ticket = CrearTicket(numero, nombre, productos[producto],
+            preciosProductos[producto], elegidos, extras, preciosExtras, entregas[entrega],
+            direccion, suplementos[entrega], total, dinero);
+        justificantes.Add(numero, ticket);
+        informe[producto, entrega]++;
+        Console.WriteLine(ticket);
     }
 
     // Fase 3: añadir y quitar extras sin repetir, con contador y total provisional
@@ -237,5 +254,52 @@ class Program
             total = 0;
         }
         return total;
+    }
+    // Fase 6: validación del pago 
+    static double Cobrar(double total)
+    {
+        double dinero = LeerImporte("Dinero entregado: ");
+        while (dinero < total)
+        {
+            Console.WriteLine("Pago insuficiente. Faltan " + (total - dinero).ToString("F2") + " €");
+            dinero = LeerImporte("Dinero entregado: ");
+        }
+        return dinero;
+    }
+
+    // Fase 8: genera el ticket original para mostrarlo y guardarlo en el diccionario
+    static string CrearTicket(int numero, string nombre, string producto, double precio,
+        List<int> elegidos, string[] extras, double[] preciosExtras, string entrega,
+        string direccion, double suplemento, double total, double dinero)
+    {
+        double importeExtras = SumarExtras(elegidos, preciosExtras);
+        double descuento = CalcularDescuento(precio + importeExtras);
+
+        string ticket = "------------------------------\n";
+        ticket += "TICKET Nº " + numero + "\n";
+        ticket += "Cliente: " + nombre + "\n";
+        ticket += "Producto: " + producto + "\n";
+        if (elegidos.Count == 0)
+        {
+            ticket += "Extras: ninguno\n";
+        }
+        for (int i = 0; i < elegidos.Count; i++)
+        {
+            ticket += "Extra: " + extras[elegidos[i]] + "\n";
+        }
+        ticket += entrega + "\n";
+        if (direccion != "")
+        {
+            ticket += "Dirección: " + direccion + "\n";
+        }
+        ticket += "Precio principal: " + precio.ToString("F2") + " €\n";
+        ticket += "Extras: " + importeExtras.ToString("F2") + " €\n";
+        ticket += "Descuento: " + descuento.ToString("F2") + " €\n";
+        ticket += "Suplemento: " + suplemento.ToString("F2") + " €\n";
+        ticket += "Total: " + total.ToString("F2") + " €\n";
+        ticket += "Entregado: " + dinero.ToString("F2") + " €\n";
+        ticket += "Cambio: " + (dinero - total).ToString("F2") + " €\n";
+        ticket += "------------------------------";
+        return ticket;
     }
 }
