@@ -32,20 +32,19 @@ class Program
             }
             else if (opcion == 2)
             {
-                Console.WriteLine("Pendiente: consultar caja");
+                MostrarCaja(nombres, totales);
             }
             else if (opcion == 3)
             {
-                Console.WriteLine("Pendiente: historial");
+                MostrarHistorial(nombres, totales, justificantes);
             }
             else if (opcion == 4)
             {
-                Console.WriteLine("Pendiente: informe de actividad");
+                MostrarInforme(informe, productos, entregas);
             }
         } while (opcion != 0);
 
-        Console.WriteLine("¡Hasta pronto!");
-
+        Despedida(totales);
     }
 
     // Muestra las opciones del menú principal
@@ -60,17 +59,38 @@ class Program
         Console.WriteLine("0. Salir");
     }
 
-    //Lectura reutilizable y validación de opciones
-    static int LeerEntero(string mensaje)
+    // Lectura reutilizable y validación de opciones
+   static int LeerEntero(string mensaje)
     {
-        Console.Write(mensaje);
-        return int.Parse(Console.ReadLine()!);
+        int valor;
+        bool valido;
+        do
+        {
+            Console.Write(mensaje);
+            valido = int.TryParse(Console.ReadLine(), out valor);
+            if (!valido)
+            {
+                Console.WriteLine("Introduce un número entero válido.");
+            }
+        } while (!valido);
+        return valor;
     }
 
     static double LeerImporte(string mensaje)
     {
-        Console.Write(mensaje);
-        return double.Parse(Console.ReadLine()!);
+        double valor;
+        bool valido;
+        do
+        {
+            Console.Write(mensaje);
+            string entrada = (Console.ReadLine() ?? "").Trim().Replace('.', ',');
+            valido = double.TryParse(entrada, out valor) && valor >= 0;
+            if (!valido)
+            {
+                Console.WriteLine("Introduce un importe válido (0 o mayor).");
+            }
+        } while (!valido);
+        return valor;
     }
 
     static int LeerOpcion(string mensaje, int minimo, int maximo)
@@ -114,7 +134,7 @@ class Program
         return LeerOpcion("Elige: ", 1, nombres.Length) - 1;
     }
 
-    // Versión hasta Fase 8 
+    // Flujo completo de un nuevo alquiler
     static void NuevoAlquiler(string[] productos, double[] preciosProductos,
         string[] extras, double[] preciosExtras, string[] entregas, double[] suplementos,
         List<string> nombres, List<double> totales,
@@ -189,7 +209,7 @@ class Program
             Console.WriteLine("1. Añadir extra");
             Console.WriteLine("2. Quitar extra");
             Console.WriteLine("0. Terminar");
-            opcion = LeerOpcion("Elige: ", 0,2);
+            opcion = LeerOpcion("Elige: ", 0, 2);
 
             if (opcion == 2 && elegidos.Count == 0)
             {
@@ -255,6 +275,7 @@ class Program
         }
         return total;
     }
+
     // Fase 6: validación del pago 
     static double Cobrar(double total)
     {
@@ -287,11 +308,11 @@ class Program
         {
             ticket += "Extra: " + extras[elegidos[i]] + "\n";
         }
-        ticket += entrega + "\n";
+        ticket += "Entrega: " + entrega + "\n";
         if (direccion != "")
         {
             ticket += "Dirección: " + direccion + "\n";
-        }
+        }  
         ticket += "Precio principal: " + precio.ToString("F2") + " €\n";
         ticket += "Extras: " + importeExtras.ToString("F2") + " €\n";
         ticket += "Descuento: " + descuento.ToString("F2") + " €\n";
@@ -301,5 +322,106 @@ class Program
         ticket += "Cambio: " + (dinero - total).ToString("F2") + " €\n";
         ticket += "------------------------------";
         return ticket;
+    }
+    
+    // Fase 9: suma y estadísticas de la sesión
+    static double SumarTotales(List<double> totales)
+    {
+        double suma = 0;
+        for (int i = 0; i < totales.Count; i++)
+        {
+            suma += totales[i];
+        }
+        return suma;
+    }
+
+    static void MostrarCaja(List<string> nombres, List<double> totales)
+    {
+        if (totales.Count == 0)
+        {
+            Console.WriteLine("Todavía no hay alquileres cobrados.");
+        }
+        else
+        {
+            int maximo = 0;
+            for (int i = 1; i < totales.Count; i++)
+            {
+                if (totales[i] > totales[maximo]) // Con > conserva el primero en caso de empate
+                {
+                    maximo = i;
+                }
+            }
+            double suma = SumarTotales(totales);
+            Console.WriteLine("Alquileres: " + totales.Count);
+            Console.WriteLine("Recaudación: " + suma.ToString("F2") + " €");
+            Console.WriteLine("Importe medio: " + (suma / totales.Count).ToString("F2") + " €");
+            Console.WriteLine("Alquiler más caro: " + totales[maximo].ToString("F2") + " € (" + nombres[maximo] + ")");
+        }
+    }
+
+    // Historial: listado por orden y recuperación del ticket por número
+    static void MostrarHistorial(List<string> nombres, List<double> totales,
+        Dictionary<int, string> justificantes)
+    {
+        if (totales.Count == 0)
+        {
+            Console.WriteLine("Todavía no hay alquileres cobrados.");
+        }
+        else
+        {
+            for (int i = 0; i < totales.Count; i++)
+            {
+                Console.WriteLine($"Nº {i + 1} | {nombres[i]} | {totales[i].ToString("F2")} €");
+            }
+            int numero;
+            do
+            {
+                numero = LeerEntero("Número de ticket (0 para volver): ");
+                if (justificantes.ContainsKey(numero))
+                {
+                    Console.WriteLine(justificantes[numero]);
+                }
+                else if (numero != 0)
+                {
+                    Console.WriteLine("No existe ese ticket");
+                }
+            } while (numero != 0);
+        }
+    }
+
+    // Informe cruzado: producto x modalidad con totales por fila, columna y general
+    static void MostrarInforme(int[,] informe, string[] productos, string[] entregas)
+    {
+        int general = 0;
+        Console.WriteLine("--- Por producto ---");
+        for (int f = 0; f < informe.GetLength(0); f++)
+        {
+            int totalFila = 0;
+            Console.WriteLine(productos[f]);
+            for (int c = 0; c < informe.GetLength(1); c++)
+            {
+                Console.WriteLine($"  {entregas[c]}: {informe[f, c]}");
+                totalFila += informe[f, c];
+            }
+            Console.WriteLine($"  Total: {totalFila}");
+            general += totalFila;
+        }
+        Console.WriteLine("--- Por modalidad ---");
+        for (int c = 0; c < informe.GetLength(1); c++)
+        {
+            int totalColumna = 0;
+            for (int f = 0; f < informe.GetLength(0); f++)
+            {
+                totalColumna += informe[f, c];
+            }
+            Console.WriteLine($"{entregas[c]}: {totalColumna}");
+        }
+        Console.WriteLine($"Total general: {general}");
+    }
+
+    // Fase 10: despedida y resumen de cierre
+    static void Despedida(List<double> totales)
+    {
+        Console.WriteLine("¡Hasta pronto! Alquileres: " + totales.Count + " | Ingresos: " + SumarTotales(totales).ToString("F2") + " €");
     }
 }
